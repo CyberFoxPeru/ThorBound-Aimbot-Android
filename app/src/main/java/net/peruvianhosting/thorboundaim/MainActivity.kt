@@ -38,6 +38,52 @@ class MainActivity : AppCompatActivity() {
   if (window.__reaEarlyHookInstalled) return;
   window.__reaEarlyHookInstalled = true;
 
+  let rawRenderer = null;
+  let adaptedRenderer = null;
+
+  function makeAdaptedRenderer(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    return new Proxy(raw, {
+      get(t, prop) {
+        const g = window.__reaDragonGame;
+        if (prop === 'smoke_players') {
+          return (Array.isArray(t.smoke_players) && t.smoke_players.length ? t.smoke_players : null)
+            ?? (Array.isArray(g?.players) && g.players.length ? g.players : null)
+            ?? t.pp
+            ?? [];
+        }
+        if (prop === 'ground') return t.ground ?? g?.ground;
+        if (prop === 'wind_power') {
+          return t.wind_power ?? g?.wind_power
+            ?? (Array.isArray(g?.next_wind) ? g.next_wind[0] : undefined)
+            ?? t.wind?.power ?? t.wind?.wind_power ?? 0;
+        }
+        if (prop === 'wind_angle') {
+          return t.wind_angle ?? g?.wind_angle
+            ?? (Array.isArray(g?.next_wind) ? g.next_wind[1] : undefined)
+            ?? t.wind?.angle ?? t.wind?.wind_angle ?? 0;
+        }
+        if (prop === 'myPlayer') return t.myPlayer ?? g?.players?.[g?.my_player_index];
+        if (prop === 'weathers') return t.weathers ?? g?.weathers ?? [];
+        const v = Reflect.get(t, prop, t);
+        return typeof v === 'function' ? v.bind(t) : v;
+      }
+    });
+  }
+
+  function setRawRenderer(obj) {
+    if (!obj || typeof obj !== 'object') return;
+    if (obj === rawRenderer) return;
+    rawRenderer = obj;
+    adaptedRenderer = makeAdaptedRenderer(obj);
+  }
+
+  Object.defineProperty(window, '__reaDragonRenderer', {
+    configurable: true,
+    get() { return adaptedRenderer; },
+    set(v) { setRawRenderer(v); }
+  });
+
   function trapProp(prop, onSet) {
     try {
       Object.defineProperty(Object.prototype, prop, {
@@ -70,14 +116,14 @@ class MainActivity : AppCompatActivity() {
   });
 
   // Capture Renderer (dragon2d) instance
-  trapProp('smoke_players', (obj) => {
+  trapProp('camera_container', (obj) => {
     if (obj && typeof obj === 'object') {
-      window.__reaDragonRenderer = obj;
+      setRawRenderer(obj);
     }
   });
-  trapProp('camera_container', (obj) => {
-    if (obj && typeof obj === 'object' && !window.__reaDragonRenderer) {
-      window.__reaDragonRenderer = obj;
+  trapProp('smoke_players', (obj) => {
+    if (obj && typeof obj === 'object' && (obj.camera_container || obj.renderer)) {
+      setRawRenderer(obj);
     }
   });
 
@@ -86,8 +132,8 @@ class MainActivity : AppCompatActivity() {
     if (obj && typeof obj === 'object') {
       window.__reaDragonGame = obj;
     }
-    if (val && typeof val === 'object' && val.smoke_players) {
-      window.__reaDragonRenderer = val;
+    if (val && typeof val === 'object') {
+      setRawRenderer(val);
     }
   });
   trapProp('my_player_index', (obj) => {
@@ -95,15 +141,20 @@ class MainActivity : AppCompatActivity() {
       window.__reaDragonGame = obj;
     }
   });
+  trapProp('players', (obj, val) => {
+    if (obj && typeof obj === 'object' && Array.isArray(val) && (obj.ground || obj.dragon2d || obj.my_player_index !== undefined)) {
+      window.__reaDragonGame = obj;
+    }
+  });
 
-  // Capture selectable mobiles list if exposed on any object
+  // Capture selectable mobiles list if exposed
   trapProp('SELECTABLE_MOBILES', (obj, val) => {
     if (Array.isArray(val)) {
       window.__reaDragonMobiles = Object.assign(window.__reaDragonMobiles || {}, { SELECTABLE_MOBILES: val });
     }
   });
 
-  // Always keep runtime link facade synced with current network.game
+  // Keep runtime link facade synced with current network.game
   Object.defineProperty(window, '__reaDragonRuntimeLink', {
     configurable: true,
     get() {
@@ -176,8 +227,6 @@ class MainActivity : AppCompatActivity() {
                                 html = when {
                                     html.contains("<head>", ignoreCase = true) ->
                                         html.replaceFirst(Regex("(?i)<head>"), "<head>$earlyHookScript")
-                                    html.contains("<html", ignoreCase = true) ->
-                                        earlyHookScript + html
                                     else -> earlyHookScript + html
                                 }
                                 return WebResourceResponse(
