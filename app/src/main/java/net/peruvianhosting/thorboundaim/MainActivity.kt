@@ -425,14 +425,19 @@ class MainActivity : AppCompatActivity() {
         CookieManager.getInstance().setAcceptCookie(true)
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
 
-        usesNativeDocumentStartScript =
-            WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
-        if (usesNativeDocumentStartScript) {
-            WebViewCompat.addDocumentStartJavaScript(
-                webView,
-                earlyHookJs,
-                setOf("https://thorbound.net", "https://*.thorbound.net")
-            )
+        usesNativeDocumentStartScript = try {
+            if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+                WebViewCompat.addDocumentStartJavaScript(
+                    webView,
+                    earlyHookJs,
+                    setOf("https://thorbound.net", "https://*.thorbound.net")
+                )
+                true
+            } else {
+                false
+            }
+        } catch (_: Throwable) {
+            false
         }
 
         webView.webChromeClient = object : WebChromeClient() {
