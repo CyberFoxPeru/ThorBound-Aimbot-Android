@@ -406,7 +406,7 @@
   title.textContent=p.mobile===13||p.mobile_data?.name==='Mage'?'AUTO AIM MAGE':p.mobile===21||p.mobile_data?.name==='Frog'?'AUTO AIM FROG':p.mobile===17||p.mobile_data?.name==='Grub'?'AUTO AIM GRUB':p.mobile===19||['Raon','Raon Launcher'].includes(p.mobile_data?.name)?'AUTO AIM RAON':p.mobile===11||p.mobile_data?.name==='Nak'?'AUTO AIM NAK':p.mobile===14||p.mobile_data?.name==='Turtle'?'AUTO AIM TURTLE':p.mobile_data?.name==='Ice'?'AUTO AIM ICE':p.mobile===15?'AUTO AIM BOOMER':('AUTO AIM '+(p.mobile_data?.name?String(p.mobile_data.name).toUpperCase():'MÓVIL '+p.mobile));
   const training=globalThis.__reaBoomerLearnSession?.status();if(training?.running){title.textContent='AUTO LEARN · BOOMER';autoStatus.textContent=learnStatus.textContent;autoStatus.style.background='#65451c';detail.textContent='Đang thu đường đạn theo nhiều góc/lực để phân tích gió.';applyButton.disabled=fireButton.disabled=true;aim.autoResult=null;aim.last={state:'auto-learn',origin:launch(p),model:null,target:null,path:null,preview:null,solution:null,wind:{power:d.wind_power,angle:d.wind_angle}};return;}
   const moving=trackMotion(p,now);
-  const targets=d.smoke_players.filter(t=>t!==p&&t.is_alive&&!t.is_teammate);
+  const targets=d.smoke_players.filter(t=>t!==p&&t.n!==p.n&&t.is_alive&&!t.is_teammate);
   const signature=targets.map(t=>`${t.n}:${t.name}`).join('|');if(signature!==aim.lastSignature){select.replaceChildren();for(const target of targets){const option=document.createElement('option');option.value=String(target.n);option.textContent=target.name||`Jugador ${target.n+1}`;select.append(option);}aim.lastSignature=signature;if(!targets.some(t=>t.n===aim.targetNumber))aim.targetNumber=targets.toSorted((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0]?.n??null;select.value=String(aim.targetNumber);}
   if(targets.length){
    const tm=aim.settings.targetMode??'manual';
@@ -553,7 +553,7 @@
    else dot(last.target.x,last.target.y-15,'#ffbc75',16);
   }
   if(aim.settings.showEsp!==false&&d.myPlayer){
-   const me=d.myPlayer,enemies=(d.smoke_players??[]).filter(t=>t!==me&&t.is_alive&&!t.is_teammate);
+   const me=d.myPlayer,enemies=(d.smoke_players??[]).filter(t=>t!==me&&t.n!==me.n&&t.is_alive&&!t.is_teammate);
    ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';
    for(const en of enemies){
     const sc=toScreen(en.x,en.y-46);
@@ -616,7 +616,7 @@ function _tickRoomAutomation(now){
   }
  }
 }
-function frame(now){if(!aim.enabled)return;try{const _inBattle=!!(globalThis.__reaDragonNetwork?.game&&globalThis.__reaDragonRenderer?.myPlayer);
+function frame(now){if(!aim.enabled)return;try{const _inBattle=!!(globalThis.__reaDragonRenderer?.myPlayer&&(globalThis.__reaDragonNetwork?.game||(globalThis.__reaDragonGame&&!globalThis.__reaDragonGame.isGameOver&&!globalThis.__reaDragonGame.destructed)));
  battleBox.style.display=_inBattle?'block':'none';
  toggle.style.display=_inBattle?'inline-block':'none';
  espLabel.style.display=_inBattle?'block':'none';
@@ -666,7 +666,7 @@ function frame(now){if(!aim.enabled)return;try{const _inBattle=!!(globalThis.__r
   if(!d?.renderer?.view||!d?.camera_container?.worldTransform||!p)return;
   const r=d.renderer.view.getBoundingClientRect(),m=d.camera_container.worldTransform;
   if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)return;
-  const enemies=(d.smoke_players??[]).filter(t=>t!==p&&t.is_alive&&!t.is_teammate);
+  const enemies=(d.smoke_players??[]).filter(t=>t!==p&&t.n!==p.n&&t.is_alive&&!t.is_teammate);
   let picked=null,bestDist=36;
   for(const en of enemies){
    const sx=r.left+(m.a*en.x+m.b*(en.y-16)+m.tx)*r.width/d.renderer.width;
@@ -708,7 +708,7 @@ function frame(now){if(!aim.enabled)return;try{const _inBattle=!!(globalThis.__r
   if(event.code==='F4'){
    event.preventDefault();event.stopImmediatePropagation();
    const d=globalThis.__reaDragonRenderer,p=d?.myPlayer;
-   const enemies=(d?.smoke_players??[]).filter(t=>t!==p&&t.is_alive&&!t.is_teammate);
+   const enemies=(d?.smoke_players??[]).filter(t=>t!==p&&t.n!==p.n&&t.is_alive&&!t.is_teammate);
    if(enemies.length){
     const idx=enemies.findIndex(t=>t.n===aim.targetNumber);
     const next=enemies[(idx+1)%enemies.length];
@@ -722,7 +722,7 @@ function frame(now){if(!aim.enabled)return;try{const _inBattle=!!(globalThis.__r
    event.preventDefault();event.stopImmediatePropagation();fireAim(event,'hotkey');return;
   }
  };document.addEventListener('keydown',aim.keyHandler,true);
- aim.applyAuto=applyAuto;learnStart.addEventListener('click',async()=>{const api=globalThis.__reaBoomerLearnSession;if(!api){learnStatus.textContent='Chưa nạp bộ Auto Learn';return;}learnMessage='';const result=await api.start({maxShots:Math.max(1,Math.min(40,Number(learnLimit.value)||40))});if(result.started===false){learnMessage=result.reason;learnStatus.textContent=result.reason;}});learnStop.addEventListener('click',()=>globalThis.__reaBoomerLearnSession?.stop('user-stop')); boomerSelect.addEventListener('change',()=>{aim.settings.boomerMethod=boomerSelect.value;aim.lastSearch=-Infinity;aim.lastCompute=-Infinity;});
+ aim.applyAuto=applyAuto;aim.fireAim=fireAim;learnStart.addEventListener('click',async()=>{const api=globalThis.__reaBoomerLearnSession;if(!api){learnStatus.textContent='Chưa nạp bộ Auto Learn';return;}learnMessage='';const result=await api.start({maxShots:Math.max(1,Math.min(40,Number(learnLimit.value)||40))});if(result.started===false){learnMessage=result.reason;learnStatus.textContent=result.reason;}});learnStop.addEventListener('click',()=>globalThis.__reaBoomerLearnSession?.stop('user-stop')); boomerSelect.addEventListener('change',()=>{aim.settings.boomerMethod=boomerSelect.value;aim.lastSearch=-Infinity;aim.lastCompute=-Infinity;});
  mirrorInput.addEventListener('change',()=>{aim.settings.preferMirror=mirrorInput.checked;globalThis.__reaTurtleSky?.clearCache();aim.autoSignature='';invalidate();});
  turtleSelect.addEventListener('change',()=>{aim.settings.turtleSSMode=turtleSelect.value;aim.models.clear();globalThis.__reaTurtleSky?.clearCache();aim.autoResult=null;aim.autoSignature='';invalidate();});
  function invalidate(){aim.lastCompute=-Infinity;aim.lastSearch=-Infinity;}

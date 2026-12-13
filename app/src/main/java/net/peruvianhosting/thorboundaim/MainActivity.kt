@@ -41,17 +41,25 @@ class MainActivity : AppCompatActivity() {
   let rawRenderer = null;
   let adaptedRenderer = null;
 
+  function pickPlayers(t, g) {
+    const candidates = [t?.smoke_players, g?.players, t?.pp].filter(
+      (a) => Array.isArray(a) && a.length > 0
+    );
+    if (!candidates.length) return [];
+    candidates.sort((a, b) => {
+      const ca = a.filter((o) => o && typeof o.x === 'number' && typeof o.y === 'number').length;
+      const cb = b.filter((o) => o && typeof o.x === 'number' && typeof o.y === 'number').length;
+      return cb - ca;
+    });
+    return candidates[0];
+  }
+
   function makeAdaptedRenderer(raw) {
     if (!raw || typeof raw !== 'object') return null;
     return new Proxy(raw, {
       get(t, prop) {
         const g = window.__reaDragonGame;
-        if (prop === 'smoke_players') {
-          return (Array.isArray(t.smoke_players) && t.smoke_players.length ? t.smoke_players : null)
-            ?? (Array.isArray(g?.players) && g.players.length ? g.players : null)
-            ?? t.pp
-            ?? [];
-        }
+        if (prop === 'smoke_players') return pickPlayers(t, g);
         if (prop === 'ground') return t.ground ?? g?.ground;
         if (prop === 'wind_power') {
           return t.wind_power ?? g?.wind_power
@@ -71,11 +79,22 @@ class MainActivity : AppCompatActivity() {
     });
   }
 
+  function isRealRenderer(obj) {
+    return !!(obj && typeof obj === 'object' && !Array.isArray(obj) &&
+      ('camera_container' in obj || 'smoke_players' in obj || 'renderer' in obj));
+  }
+
   function setRawRenderer(obj) {
-    if (!obj || typeof obj !== 'object') return;
+    if (!isRealRenderer(obj)) return;
     if (obj === rawRenderer) return;
     rawRenderer = obj;
     adaptedRenderer = makeAdaptedRenderer(obj);
+    const aim = window.__reaDragonAim;
+    if (aim) {
+      aim.autoSignature = '';
+      aim.lastSearch = -Infinity;
+      aim.lastCompute = 0;
+    }
   }
 
   Object.defineProperty(window, '__reaDragonRenderer', {
@@ -109,41 +128,36 @@ class MainActivity : AppCompatActivity() {
       window.__reaDragonNetwork = obj;
     }
   });
-  trapProp('myPlayerInfo', (obj) => {
+  trapProp('SendPlayerShoot', (obj) => {
     if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
       window.__reaDragonNetwork = obj;
     }
   });
 
-  // Capture Renderer (dragon2d) instance
-  trapProp('camera_container', (obj) => {
-    if (obj && typeof obj === 'object') {
+  // Capture internal Renderer (Dragon2D) — NEVER overwrite with empty facade
+  trapProp('smoke_players', (obj) => {
+    if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
       setRawRenderer(obj);
     }
   });
-  trapProp('smoke_players', (obj) => {
-    if (obj && typeof obj === 'object' && (obj.camera_container || obj.renderer)) {
+  trapProp('camera_container', (obj, val) => {
+    if (obj && typeof obj === 'object' && !Array.isArray(obj) && val) {
       setRawRenderer(obj);
     }
   });
 
-  // Capture Game instance
-  trapProp('dragon2d', (obj, val) => {
-    if (obj && typeof obj === 'object') {
-      window.__reaDragonGame = obj;
-    }
-    if (val && typeof val === 'object') {
-      setRawRenderer(val);
-    }
-  });
+  // Capture internal Game instance
   trapProp('my_player_index', (obj) => {
-    if (obj && typeof obj === 'object') {
+    if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
       window.__reaDragonGame = obj;
     }
   });
-  trapProp('players', (obj, val) => {
-    if (obj && typeof obj === 'object' && Array.isArray(val) && (obj.ground || obj.dragon2d || obj.my_player_index !== undefined)) {
+  trapProp('dragon2d', (obj, val) => {
+    if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
       window.__reaDragonGame = obj;
+    }
+    if (isRealRenderer(val)) {
+      setRawRenderer(val);
     }
   });
 
@@ -154,7 +168,7 @@ class MainActivity : AppCompatActivity() {
     }
   });
 
-  // Keep runtime link facade synced with current network.game
+  // Always keep runtime link facade synced with current network.game
   Object.defineProperty(window, '__reaDragonRuntimeLink', {
     configurable: true,
     get() {

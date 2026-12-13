@@ -2,12 +2,11 @@
   if (globalThis.__reaMobileTouchInstalled) return;
   globalThis.__reaMobileTouchInstalled = true;
 
-  // Inject mobile-friendly CSS overrides
   const style = document.createElement('style');
   style.textContent = `
     #rea-dragon-aim-panel {
       width: 192px !important;
-      max-height: calc(100vh - 54px) !important;
+      max-height: calc(100vh - 56px) !important;
       padding: 7px 8px !important;
       font-size: 10.5px !important;
       border-radius: 10px !important;
@@ -29,15 +28,14 @@
     #rea-mobile-hud {
       position: fixed;
       top: 6px;
-      left: 50%;
-      transform: translateX(-50%);
+      right: 74px;
       z-index: 2147483647;
       display: none;
       align-items: center;
       gap: 6px;
       padding: 4px 10px;
-      border-radius: 18px;
-      background: rgba(9, 18, 26, 0.88);
+      border-radius: 16px;
+      background: rgba(9, 18, 26, 0.9);
       border: 1px solid #3c677d;
       color: #edfaff;
       font: bold 11px/1.2 Arial, sans-serif;
@@ -48,23 +46,22 @@
     }
     #rea-mobile-bar {
       position: fixed;
-      right: 8px;
-      bottom: 8px;
+      left: 6px;
+      bottom: 6px;
       z-index: 2147483647;
       display: flex;
-      gap: 6px;
+      gap: 5px;
       pointer-events: auto;
       user-select: none;
     }
     .rea-mbtn {
-      padding: 7px 11px;
-      border-radius: 18px;
+      padding: 7px 10px;
+      border-radius: 16px;
       border: 1px solid #48758a;
       background: rgba(11, 25, 35, 0.92);
       color: #e9f7ff;
-      font: bold 11px Arial, sans-serif;
+      font: bold 10.5px Arial, sans-serif;
       box-shadow: 0 2px 8px rgba(0,0,0,0.45);
-      active-opacity: 0.8;
     }
     .rea-mbtn-aim { color: #6affac; border-color: #3f8a65; }
     .rea-mbtn-fire { background: rgba(24, 112, 66, 0.96); border-color: #4bd88e; color: #fff; }
@@ -79,11 +76,12 @@
     const aim = globalThis.__reaDragonAim;
     if (!panel || !aim) return;
 
-    // Hide PC-only keyboard labels inside panel (keep checkboxes & mobile controls)
-    for (const div of panel.querySelectorAll('div, label')) {
-      const txt = div.textContent || '';
+    // Hide only leaf PC-only keyboard labels (never hide parent container extraBox)
+    for (const el of panel.querySelectorAll('div, label')) {
+      if (el.children.length > 1) continue;
+      const txt = el.textContent || '';
       if (txt.includes('Tecla disparo:') || txt.includes('Atajos: F2')) {
-        div.style.display = 'none';
+        el.style.display = 'none';
       }
     }
 
@@ -120,7 +118,7 @@
       }, { passive: true });
     }
 
-    // Create Top Mini-HUD Pill (shows target, angle, power, wind even when panel is closed)
+    // Top-right Mini-HUD Pill (clear of wind circle and turn timer)
     let hud = document.getElementById('rea-mobile-hud');
     if (!hud) {
       hud = document.createElement('div');
@@ -128,21 +126,30 @@
       document.documentElement.append(hud);
     }
 
-    // Create Bottom-Right Mobile Action Bar (doesn't overlap weapon bar on bottom-left)
+    // Bottom-left Mobile Action Bar (clear of Cambiar Server & touch arrows)
     let bar = document.getElementById('rea-mobile-bar');
     if (!bar) {
       bar = document.createElement('div');
       bar.id = 'rea-mobile-bar';
 
+      const toggleBtn = document.createElement('button');
+      toggleBtn.id = 'rea-mbtn-toggle';
+      toggleBtn.className = 'rea-mbtn rea-mbtn-aim';
+      toggleBtn.textContent = 'AIM';
+      toggleBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        aim.setGuiHidden(!aim.guiHidden);
+      });
+
       const targetBtn = document.createElement('button');
       targetBtn.id = 'rea-mbtn-target';
       targetBtn.className = 'rea-mbtn';
-      targetBtn.textContent = 'OBJETIVO';
+      targetBtn.textContent = 'OBJ';
       targetBtn.style.display = 'none';
       targetBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         const d = globalThis.__reaDragonRenderer, p = d?.myPlayer;
-        const enemies = (d?.smoke_players ?? []).filter(t => t !== p && t.is_alive && !t.is_teammate);
+        const enemies = (d?.smoke_players ?? []).filter(t => t !== p && t.n !== p?.n && t.is_alive && !t.is_teammate);
         if (!enemies.length) return;
         const idx = enemies.findIndex(t => t.n === aim.targetNumber);
         const next = enemies[(idx + 1) % enemies.length];
@@ -176,26 +183,17 @@
       fireBtn.style.display = 'none';
       fireBtn.addEventListener('click', (e) => {
         e.stopPropagation();
-        document.getElementById('rea-aduka-fire')?.click();
+        if (typeof aim.fireAim === 'function') aim.fireAim(e, 'mobile-fab');
       });
 
-      const toggleBtn = document.createElement('button');
-      toggleBtn.id = 'rea-mbtn-toggle';
-      toggleBtn.className = 'rea-mbtn rea-mbtn-aim';
-      toggleBtn.textContent = 'PANEL';
-      toggleBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        aim.setGuiHidden(!aim.guiHidden);
-      });
-
-      bar.append(targetBtn, modeBtn, fireBtn, toggleBtn);
+      bar.append(toggleBtn, targetBtn, modeBtn, fireBtn);
       document.documentElement.append(bar);
     }
 
-    // Live sync HUD + mobile buttons
     const d = globalThis.__reaDragonRenderer;
     const p = d?.myPlayer;
-    const inBattle = !!(globalThis.__reaDragonNetwork?.game && p && p.is_alive);
+    const g = globalThis.__reaDragonGame;
+    const inBattle = !!(p && p.is_alive && (globalThis.__reaDragonNetwork?.game || (g && !g.isGameOver && !g.destructed)));
 
     const targetBtn = document.getElementById('rea-mbtn-target');
     const modeBtn = document.getElementById('rea-mbtn-mode');
@@ -211,9 +209,8 @@
       modeBtn.classList.toggle('rea-mbtn-bunge', m === 'bunge');
     }
     if (fireBtn) fireBtn.style.display = inBattle ? 'inline-block' : 'none';
-    if (toggleBtn) toggleBtn.textContent = aim.guiHidden ? 'ABRIR AIM' : 'OCULTAR';
+    if (toggleBtn) toggleBtn.textContent = aim.guiHidden ? 'AIM' : 'OCULTAR';
 
-    // Auto-collapse big panel once when entering battle so the mobile screen stays clean
     if (inBattle && !autoCollapsedOnce) {
       autoCollapsedOnce = true;
       aim.setGuiHidden(true);
@@ -222,7 +219,7 @@
     }
 
     if (inBattle) {
-      const enemies = (d?.smoke_players ?? []).filter(t => t !== p && t.is_alive && !t.is_teammate);
+      const enemies = (d?.smoke_players ?? []).filter(t => t !== p && t.n !== p.n && t.is_alive && !t.is_teammate);
       const tgt = enemies.find(t => t.n === aim.targetNumber) || enemies[0];
       const res = aim.autoResult;
       const windStr = `V:${d.wind_power ?? 0}`;
