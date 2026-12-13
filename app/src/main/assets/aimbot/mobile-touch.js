@@ -5,32 +5,157 @@
   const style = document.createElement('style');
   style.id = 'rea-mobile-touch-style';
   style.textContent = `
-    #rea-gui-show, #rea-gui-hide {
+    #rea-gui-show, #rea-gui-hide, .rea-desktop-only {
       display: none !important;
     }
 
+    /* Top-left quick action bar (always at top, clear of bottom power bar & weapon slots) */
+    #rea-mobile-bar {
+      position: fixed;
+      top: 4px;
+      left: 6px;
+      bottom: auto;
+      z-index: 2147483647;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      pointer-events: auto;
+      user-select: none;
+      max-width: calc(100vw - 12px);
+      flex-wrap: nowrap;
+    }
+
+    .rea-mbtn {
+      min-height: 28px;
+      padding: 0 9px;
+      border-radius: 14px;
+      border: 1px solid rgba(92, 146, 174, 0.65);
+      background: rgba(9, 21, 31, 0.93);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      color: #ebf8ff;
+      font: 800 10.5px/1 system-ui, -apple-system, Roboto, Arial, sans-serif;
+      letter-spacing: 0.25px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+      touch-action: manipulation;
+    }
+
+    .rea-mbtn:active {
+      transform: scale(0.94);
+    }
+
+    .rea-mbtn-aim {
+      color: #6affac;
+      border-color: rgba(74, 173, 126, 0.85);
+    }
+
+    .rea-mbtn-aim.open {
+      background: rgba(24, 62, 78, 0.96);
+      color: #ffffff;
+    }
+
+    .rea-mbtn-fire {
+      background: linear-gradient(135deg, #1b8c52, #25a864);
+      border-color: #6affac;
+      color: #ffffff;
+      padding: 0 11px;
+    }
+
+    .rea-mbtn-fire.waiting {
+      background: rgba(24, 50, 42, 0.88);
+      border-color: rgba(88, 135, 114, 0.55);
+      color: #9ec4b2;
+    }
+
+    .rea-mbtn-bunge {
+      border-color: #e69538;
+      color: #ffd166;
+    }
+
+    .rea-mbtn-lines-off {
+      opacity: 0.65;
+      color: #9cb8c7;
+    }
+
+    /* Top-right floating tactical Mini-HUD (hidden automatically while panel is open to prevent overlap) */
+    #rea-mobile-hud {
+      position: fixed;
+      top: 4px;
+      right: 64px;
+      z-index: 2147483647;
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+      padding: 4px 9px 5px;
+      border-radius: 11px;
+      background: rgba(8, 17, 26, 0.91);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(90, 156, 186, 0.55);
+      color: #edfaff;
+      font: 700 10.5px/1.2 system-ui, -apple-system, Roboto, Arial, sans-serif;
+      box-shadow: 0 3px 14px rgba(0, 0, 0, 0.5);
+      pointer-events: auto;
+      user-select: none;
+      max-width: calc(100vw - 260px);
+    }
+
+    #rea-mobile-hud-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    #rea-mobile-hud-gauge {
+      position: relative;
+      height: 4px;
+      border-radius: 2px;
+      background: rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+    }
+
+    #rea-mobile-hud-gauge-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #32c47d, #6affac);
+      transition: width 0.12s ease;
+    }
+
+    /* Compact Landscape Panel anchored below top bar — all options visible at once */
     #rea-dragon-aim-panel {
-      left: 8px !important;
+      left: 6px !important;
       right: auto !important;
-      top: 8px !important;
+      top: 36px !important;
       bottom: auto !important;
-      width: 224px !important;
-      max-width: calc(100vw - 16px) !important;
-      max-height: calc(100vh - 60px) !important;
-      padding: 8px 9px 10px !important;
-      border-radius: 14px !important;
-      border: 1px solid rgba(90, 152, 184, 0.45) !important;
+      width: 248px !important;
+      max-width: calc(100vw - 12px) !important;
+      max-height: calc(100vh - 42px) !important;
+      padding: 6px 8px 7px !important;
+      border-radius: 12px !important;
+      border: 1px solid rgba(90, 152, 184, 0.5) !important;
       background: rgba(8, 17, 26, 0.94) !important;
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.62) !important;
+      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.65) !important;
       font-family: system-ui, -apple-system, Roboto, Arial, sans-serif !important;
-      font-size: 11.5px !important;
-      line-height: 1.35 !important;
+      font-size: 10.5px !important;
+      line-height: 1.25 !important;
       -webkit-overflow-scrolling: touch;
       touch-action: pan-y;
       box-sizing: border-box !important;
       overflow-x: hidden !important;
+      overflow-y: auto !important;
+    }
+
+    #rea-dragon-aim-panel.rea-in-battle {
+      width: min(500px, calc(100vw - 12px)) !important;
     }
 
     #rea-dragon-aim-panel * {
@@ -42,9 +167,9 @@
       align-items: center;
       justify-content: space-between;
       gap: 6px;
-      padding-bottom: 6px;
-      margin-bottom: 6px;
-      border-bottom: 1px solid rgba(72, 117, 138, 0.4);
+      padding-bottom: 5px;
+      margin-bottom: 5px;
+      border-bottom: 1px solid rgba(72, 117, 138, 0.42);
       user-select: none;
       touch-action: none;
     }
@@ -52,51 +177,137 @@
     #rea-mobile-header-title {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 4px;
       min-width: 0;
       flex: 1;
       font-weight: 800;
-      font-size: 12px;
-      letter-spacing: 0.4px;
+      font-size: 11px;
+      letter-spacing: 0.35px;
       color: #6affac;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
-    #rea-mobile-close {
-      width: 26px;
-      height: 26px;
-      min-height: 26px !important;
-      padding: 0 !important;
+    #rea-header-wind {
+      display: none;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+      padding: 1px 6px 1px 3px;
       border-radius: 8px;
-      border: 1px solid rgba(105, 149, 172, 0.45);
-      background: rgba(24, 46, 61, 0.9);
-      color: #d7eefb;
-      font-size: 13px !important;
-      font-weight: 700;
+      background: rgba(15, 34, 46, 0.85);
+      border: 1px solid rgba(78, 134, 158, 0.4);
+    }
+
+    #rea-dragon-aim-panel.rea-in-battle #rea-header-wind {
+      display: inline-flex;
+    }
+
+    #rea-wind-clock {
+      width: 24px !important;
+      height: 24px !important;
+      flex-shrink: 0 !important;
+    }
+
+    #rea-wind-readout {
+      font-size: 9.5px !important;
+      line-height: 1.15 !important;
+      color: #98ecff !important;
+      white-space: nowrap !important;
+      max-width: 140px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    #rea-header-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    #rea-header-lines-slot > button {
+      float: none !important;
+      margin: 0 !important;
+      min-height: 24px !important;
+      padding: 0 7px !important;
+      font-size: 9.5px !important;
+      border-radius: 7px !important;
+      background: rgba(24, 52, 68, 0.92) !important;
+      border: 1px solid rgba(90, 140, 165, 0.55) !important;
+      color: #dff4ff !important;
+    }
+
+    #rea-mobile-close {
+      width: 24px;
+      height: 24px;
+      min-height: 24px !important;
+      padding: 0 !important;
+      border-radius: 7px !important;
+      border: 1px solid rgba(105, 149, 172, 0.48) !important;
+      background: rgba(24, 46, 61, 0.92) !important;
+      color: #d7eefb !important;
+      font-size: 12px !important;
+      font-weight: 700 !important;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
     }
 
+    /* Two-column landscape battle layout */
+    #rea-battle-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.03fr) minmax(0, 0.97fr);
+      gap: 7px;
+      align-items: start;
+    }
+
+    @media (max-width: 470px) {
+      #rea-battle-grid {
+        grid-template-columns: 1fr;
+        gap: 5px;
+      }
+    }
+
+    #rea-col-left,
+    #rea-col-right {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    #rea-target-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: 4px;
+    }
+
+    #rea-target-row select {
+      margin: 0 !important;
+      width: 100% !important;
+    }
+
     #rea-dragon-aim-panel select,
     #rea-dragon-aim-panel input[type="number"] {
-      min-height: 32px !important;
-      border-radius: 8px !important;
+      min-height: 25px !important;
+      height: 25px !important;
+      border-radius: 6px !important;
       border: 1px solid rgba(83, 128, 152, 0.55) !important;
       background: rgba(18, 37, 50, 0.96) !important;
       color: #f0f9ff !important;
-      font-size: 11.5px !important;
-      padding: 4px 8px !important;
+      font-size: 10.5px !important;
+      padding: 2px 5px !important;
     }
 
     #rea-dragon-aim-panel button {
-      min-height: 32px !important;
-      border-radius: 8px !important;
-      font-size: 11px !important;
+      min-height: 25px !important;
+      border-radius: 6px !important;
+      font-size: 10px !important;
       font-weight: 700 !important;
+      padding: 2px 6px !important;
       transition: transform 0.08s ease, opacity 0.15s ease;
     }
 
@@ -105,59 +316,54 @@
     }
 
     #rea-dragon-aim-panel input[type="checkbox"] {
-      width: 16px;
-      height: 16px;
+      width: 14px;
+      height: 14px;
       vertical-align: middle;
       accent-color: #36d687;
-      margin-right: 5px;
+      margin: 0 4px 0 0;
+      flex-shrink: 0;
     }
 
-    #rea-wind-clock {
-      width: 46px !important;
-      height: 46px !important;
-    }
-
-    #rea-wind-readout {
-      font-size: 11px !important;
-      line-height: 1.25 !important;
-    }
-
+    /* Compact Angle + Power KPI + 4-bar gauge */
     #rea-mobile-hero {
-      background: linear-gradient(135deg, rgba(16, 44, 58, 0.95), rgba(11, 29, 41, 0.95));
+      background: linear-gradient(135deg, rgba(16, 44, 58, 0.94), rgba(11, 29, 41, 0.94));
       border: 1px solid rgba(88, 168, 146, 0.45);
-      border-radius: 10px;
-      padding: 7px 8px;
-      margin: 5px 0 6px;
+      border-radius: 8px;
+      padding: 4px 6px 5px;
+      margin: 0;
     }
 
     #rea-mobile-hero-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 6px;
-      margin-bottom: 6px;
+      gap: 4px;
+      margin-bottom: 4px;
     }
 
     .rea-kpi {
-      background: rgba(7, 17, 25, 0.72);
+      background: rgba(7, 17, 25, 0.74);
       border: 1px solid rgba(72, 117, 138, 0.35);
-      border-radius: 8px;
-      padding: 4px 6px;
-      text-align: center;
+      border-radius: 6px;
+      padding: 2px 5px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 4px;
     }
 
     .rea-kpi-label {
-      font-size: 9px;
+      font-size: 8.5px;
       font-weight: 700;
-      letter-spacing: 0.5px;
+      letter-spacing: 0.35px;
       color: #8cb2c7;
       text-transform: uppercase;
     }
 
     .rea-kpi-val {
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 800;
       color: #6affac;
-      line-height: 1.2;
+      line-height: 1.15;
     }
 
     .rea-kpi-val.power {
@@ -165,14 +371,15 @@
     }
 
     .rea-kpi-sub {
-      font-size: 9.5px;
+      font-size: 8.5px;
       color: #b7d7e8;
+      white-space: nowrap;
     }
 
     .rea-gauge-wrap {
       position: relative;
-      height: 10px;
-      border-radius: 5px;
+      height: 7px;
+      border-radius: 4px;
       background: rgba(4, 12, 18, 0.9);
       border: 1px solid rgba(90, 135, 158, 0.45);
       overflow: hidden;
@@ -208,257 +415,223 @@
     .rea-gauge-labels {
       display: flex;
       justify-content: space-between;
-      font-size: 8.5px;
+      font-size: 8px;
       color: #86adc2;
-      margin-top: 2px;
+      margin-top: 1px;
       padding: 0 1px;
     }
 
     #rea-aduka-auto-status {
-      font-size: 10.5px !important;
-      padding: 5px 7px !important;
-      border-radius: 8px !important;
-      margin-bottom: 6px !important;
+      font-size: 9.5px !important;
+      line-height: 1.2 !important;
+      padding: 4px 6px !important;
+      border-radius: 6px !important;
+      margin: 0 !important;
+      max-height: 44px;
+      overflow-y: auto;
     }
 
-    #rea-angle-down, #rea-angle-up {
-      min-width: 34px !important;
-      background: #1d3c4e !important;
+    #rea-action-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+    }
+
+    #rea-action-row button {
+      margin: 0 !important;
+      width: 100% !important;
+      min-height: 26px !important;
+    }
+
+    #rea-aduka-apply {
+      background: rgba(28, 72, 92, 0.95) !important;
+      border: 1px solid #59a8c9 !important;
+      color: #eefaff !important;
+    }
+
+    #rea-aduka-fire {
+      display: inline-flex !important;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #1b8c52, #25a864) !important;
+      border: 1px solid #6affac !important;
       color: #ffffff !important;
-      border: 1px solid #4d7890 !important;
-      padding: 0 6px !important;
     }
 
-    #rea-angle-input {
-      flex: 1;
-      min-width: 54px !important;
-      text-align: center;
+    #rea-detail-compact {
+      font-size: 9.5px !important;
+      line-height: 1.2 !important;
+      color: #b8d7e6 !important;
+      margin: 0 !important;
     }
 
-    #rea-advanced-toggle {
-      width: 100%;
-      margin: 4px 0 4px;
-      padding: 5px 8px !important;
-      background: rgba(22, 44, 58, 0.85) !important;
-      color: #9ed8f0 !important;
-      border: 1px solid rgba(82, 126, 150, 0.45) !important;
-      text-align: left;
+    /* Right column controls */
+    #rea-arc-mode {
+      margin: 0 !important;
+      width: 100% !important;
+    }
+
+    #rea-tune-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 4px;
+      flex-wrap: nowrap;
+      background: rgba(12, 27, 38, 0.8);
+      border: 1px solid rgba(72, 117, 138, 0.35);
+      border-radius: 6px;
+      padding: 3px 5px;
     }
 
-    #rea-advanced-body {
-      padding: 4px 2px 2px;
+    #rea-tune-row > div,
+    #rea-tune-row > label {
+      margin: 0 !important;
+      display: inline-flex !important;
+      align-items: center;
+      gap: 3px !important;
+      font-size: 9.5px !important;
+      color: #cde6f4;
+      white-space: nowrap;
     }
 
-    #rea-advanced-body.collapsed {
-      display: none !important;
+    #rea-angle-input {
+      width: 44px !important;
+      min-width: 44px !important;
+      text-align: center;
+      padding: 1px 2px !important;
     }
 
-    /* Top-right floating tactical Mini-HUD (clear of center wind circle & far-right turn timer) */
-    #rea-mobile-hud {
-      position: fixed;
-      top: 6px;
-      right: 76px;
-      z-index: 2147483647;
-      display: none;
+    #rea-terrain-clearance {
+      width: 34px !important;
+      min-width: 34px !important;
+      text-align: center;
+      padding: 1px 2px !important;
+    }
+
+    #rea-tune-row button {
+      min-width: 24px !important;
+      padding: 0 4px !important;
+      background: #1d3c4e !important;
+      color: #ffffff !important;
+      border: 1px solid #4d7890 !important;
+    }
+
+    #rea-options-box {
+      display: flex;
       flex-direction: column;
       gap: 3px;
-      padding: 5px 10px 6px;
-      border-radius: 12px;
-      background: rgba(8, 17, 26, 0.9);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      border: 1px solid rgba(90, 156, 186, 0.55);
-      color: #edfaff;
-      font: 700 11.5px/1.2 system-ui, -apple-system, Roboto, Arial, sans-serif;
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
-      pointer-events: auto;
-      user-select: none;
-      max-width: calc(100vw - 170px);
+      background: rgba(12, 27, 38, 0.72);
+      border: 1px solid rgba(72, 117, 138, 0.32);
+      border-radius: 6px;
+      padding: 4px 6px;
     }
 
-    #rea-mobile-hud-row {
-      display: flex;
+    #rea-options-box label,
+    #rea-options-box > div {
+      margin: 0 !important;
+      display: flex !important;
       align-items: center;
-      gap: 7px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      font-size: 10px !important;
+      color: #e4f5ff;
+      line-height: 1.2 !important;
     }
 
-    #rea-mobile-hud-gauge {
-      position: relative;
-      height: 5px;
-      border-radius: 3px;
-      background: rgba(255, 255, 255, 0.14);
-      overflow: hidden;
+    #rea-options-box input[type="number"] {
+      width: 38px !important;
+      height: 22px !important;
+      min-height: 22px !important;
+      text-align: center;
+      margin-left: 4px;
     }
 
-    #rea-mobile-hud-gauge-fill {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, #32c47d, #6affac);
-      transition: width 0.12s ease;
+    #rea-turtle-ss-timing,
+    #rea-boomer-learn-controls {
+      margin: 0 !important;
+      padding: 4px 6px !important;
+      font-size: 9.5px !important;
+      border-radius: 6px !important;
     }
 
-    /* Bottom-left touch action dock (clear of power bar, right arrows & Cambiar Server) */
-    #rea-mobile-bar {
-      position: fixed;
-      left: 6px;
-      bottom: 6px;
-      z-index: 2147483647;
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      pointer-events: auto;
-      user-select: none;
-      max-width: calc(100vw - 12px);
-      flex-wrap: nowrap;
+    #rea-extra-controls {
+      margin-top: 5px !important;
+      padding-top: 5px !important;
     }
 
-    .rea-mbtn {
-      min-height: 34px;
-      padding: 0 11px;
-      border-radius: 17px;
-      border: 1px solid rgba(92, 146, 174, 0.65);
-      background: rgba(10, 23, 34, 0.93);
-      backdrop-filter: blur(6px);
-      -webkit-backdrop-filter: blur(6px);
-      color: #ebf8ff;
-      font: 800 11px/1 system-ui, -apple-system, Roboto, Arial, sans-serif;
-      letter-spacing: 0.3px;
-      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.5);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      white-space: nowrap;
-      touch-action: manipulation;
+    #rea-hidden-mobiles {
+      margin-top: 5px !important;
+      padding-top: 5px !important;
     }
 
-    .rea-mbtn:active {
-      transform: scale(0.94);
+    #rea-brand-footer {
+      margin-top: 4px !important;
+      padding-top: 3px !important;
+      border-top: 1px solid rgba(43, 70, 86, 0.65) !important;
+      text-align: center;
+      line-height: 1.1;
     }
 
-    .rea-mbtn-aim {
-      color: #6affac;
-      border-color: rgba(74, 173, 126, 0.8);
+    #rea-brand-footer a {
+      font-size: 9.5px !important;
     }
 
-    .rea-mbtn-aim.open {
-      background: rgba(24, 62, 78, 0.95);
-      color: #ffffff;
-    }
-
-    .rea-mbtn-fire {
-      background: linear-gradient(135deg, #1b8c52, #25a864);
-      border-color: #6affac;
-      color: #ffffff;
-      padding: 0 13px;
-    }
-
-    .rea-mbtn-fire.waiting {
-      background: rgba(26, 54, 46, 0.86);
-      border-color: rgba(88, 135, 114, 0.55);
-      color: #9ec4b2;
-    }
-
-    .rea-mbtn-bunge {
-      border-color: #e69538;
-      color: #ffd166;
-    }
-
-    .rea-mbtn-lines-off {
-      opacity: 0.65;
-      color: #9cb8c7;
-    }
-
-    /* Tablet breakpoint: wider panel & larger touch controls */
+    /* Tablet scaling: slightly roomier while preserving zero-scroll 2-column layout */
     @media (min-width: 901px) and (min-height: 521px) {
+      #rea-mobile-bar {
+        top: 8px;
+        left: 10px;
+        gap: 6px;
+      }
+
+      .rea-mbtn {
+        min-height: 34px;
+        padding: 0 13px;
+        border-radius: 17px;
+        font-size: 12px;
+      }
+
+      #rea-mobile-hud {
+        top: 8px;
+        right: 84px;
+        padding: 6px 12px 7px;
+        font-size: 12px;
+      }
+
       #rea-dragon-aim-panel {
-        width: 268px !important;
-        max-height: calc(100vh - 76px) !important;
-        padding: 10px 12px 12px !important;
-        font-size: 13px !important;
-        border-radius: 16px !important;
+        top: 48px !important;
+        left: 10px !important;
+        padding: 8px 10px 9px !important;
+        font-size: 11.5px !important;
       }
 
-      #rea-mobile-header-title {
-        font-size: 13.5px;
-      }
-
-      #rea-mobile-close {
-        width: 30px;
-        height: 30px;
-        min-height: 30px !important;
+      #rea-dragon-aim-panel.rea-in-battle {
+        width: min(560px, calc(100vw - 20px)) !important;
       }
 
       #rea-dragon-aim-panel select,
       #rea-dragon-aim-panel input[type="number"],
       #rea-dragon-aim-panel button {
-        min-height: 38px !important;
-        font-size: 12.5px !important;
-      }
-
-      #rea-wind-clock {
-        width: 56px !important;
-        height: 56px !important;
+        min-height: 30px !important;
+        height: 30px !important;
+        font-size: 11.5px !important;
       }
 
       .rea-kpi-val {
-        font-size: 16px;
+        font-size: 15px;
       }
 
-      #rea-mobile-hud {
-        top: 10px;
-        right: 92px;
-        padding: 7px 14px 8px;
-        font-size: 13px;
-        border-radius: 14px;
+      #rea-wind-clock {
+        width: 30px !important;
+        height: 30px !important;
       }
 
-      #rea-mobile-bar {
-        left: 12px;
-        bottom: 12px;
-        gap: 8px;
-      }
-
-      .rea-mbtn {
-        min-height: 40px;
-        padding: 0 15px;
-        border-radius: 20px;
-        font-size: 12.5px;
-      }
-    }
-
-    /* Very short phone screens in landscape */
-    @media (max-height: 400px) {
-      #rea-dragon-aim-panel {
-        top: 4px !important;
-        left: 6px !important;
-        max-height: calc(100vh - 50px) !important;
-        padding: 6px 8px !important;
-      }
-
-      .rea-mbtn {
-        min-height: 31px;
-        padding: 0 9px;
-        font-size: 10.5px;
-      }
-
-      #rea-mobile-hud {
-        top: 4px;
-        right: 66px;
-        padding: 4px 8px 5px;
-        font-size: 10.5px;
+      #rea-wind-readout {
+        font-size: 11px !important;
       }
     }
   `;
   document.documentElement.append(style);
 
   let autoCollapsedOnce = false;
-  let advancedCollapsed = true;
 
   function stopBubble(el) {
     for (const ev of ['touchstart', 'touchend', 'pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click']) {
@@ -471,9 +644,9 @@
     if (targetMode && !targetMode.dataset.mobileCleaned) {
       targetMode.dataset.mobileCleaned = '1';
       for (const opt of targetMode.options) {
-        if (opt.value === 'manual') opt.textContent = 'Objetivo: Manual (toca enemigo)';
+        if (opt.value === 'manual') opt.textContent = 'Manual (tocar)';
         if (opt.value === 'lowhp') opt.textContent = 'Auto: Menos HP';
-        if (opt.value === 'nearest') opt.textContent = 'Auto: Más cercano';
+        if (opt.value === 'nearest') opt.textContent = 'Auto: Cercano';
       }
     }
     const arcMode = document.getElementById('rea-arc-mode');
@@ -488,16 +661,14 @@
       }
     }
 
-    // Hide PC-only keyboard labels and redundant desktop fire/apply buttons
+    // Mark only leaf PC-only controls so CSS hides them without ever matching parent containers
     for (const el of panel.querySelectorAll('div, label')) {
-      if (el.children.length > 1) continue;
       const txt = el.textContent || '';
       if (
-        txt.includes('Tecla disparo:') ||
-        txt.includes('Atajos: F2') ||
-        txt.includes('Cian: dirección')
+        (el.tagName === 'LABEL' && el.children.length <= 1 && txt.includes('Tecla disparo:')) ||
+        (el.tagName === 'DIV' && el.children.length === 0 && (txt.includes('Atajos: F2') || txt.includes('Cian: dirección') || txt.includes('Xanh lam:')))
       ) {
-        el.style.display = 'none';
+        el.classList.add('rea-desktop-only');
       }
     }
   }
@@ -506,8 +677,12 @@
     if (panel.dataset.mobileEnhanced === '1') return;
     panel.dataset.mobileEnhanced = '1';
 
-    // Replace raw title with a clean draggable Android header bar + close button
+    // 1. Build ultra-compact top header with inline wind clock + lines toggle + close button
     const origTitle = panel.firstElementChild;
+    const origLinesToggle = Array.from(panel.children).find(
+      (el) => el.tagName === 'BUTTON' && el.id !== 'rea-gui-hide'
+    );
+
     const header = document.createElement('div');
     header.id = 'rea-mobile-header';
 
@@ -516,7 +691,7 @@
     const grip = document.createElement('span');
     grip.textContent = '⋮⋮';
     grip.style.color = '#6e9bb2';
-    grip.style.fontSize = '11px';
+    grip.style.fontSize = '10px';
 
     if (origTitle) {
       origTitle.style.fontSize = 'inherit';
@@ -525,6 +700,27 @@
       origTitle.style.overflow = 'hidden';
       origTitle.style.textOverflow = 'ellipsis';
       titleWrap.append(grip, origTitle);
+    }
+
+    const headerWind = document.createElement('div');
+    headerWind.id = 'rea-header-wind';
+    const windCanvas = document.getElementById('rea-wind-clock');
+    const windReadout = document.getElementById('rea-wind-readout');
+    const origWindRow = windCanvas?.parentElement;
+    if (windCanvas && windReadout) {
+      headerWind.append(windCanvas, windReadout);
+      if (origWindRow && origWindRow !== headerWind) {
+        origWindRow.style.display = 'none';
+      }
+    }
+
+    const headerActions = document.createElement('div');
+    headerActions.id = 'rea-header-actions';
+
+    const linesSlot = document.createElement('span');
+    linesSlot.id = 'rea-header-lines-slot';
+    if (origLinesToggle) {
+      linesSlot.append(origLinesToggle);
     }
 
     const closeBtn = document.createElement('button');
@@ -537,13 +733,14 @@
       aim.setGuiHidden(true);
     });
 
-    header.append(titleWrap, closeBtn);
+    headerActions.append(linesSlot, closeBtn);
+    header.append(titleWrap, headerWind, headerActions);
     panel.prepend(header);
 
-    // Touch drag on the header (clamped so it never overlaps the bottom dock)
+    // Touch drag on header (keeps panel clear of the top bar)
     let drag = null;
     header.addEventListener('touchstart', (e) => {
-      if (e.target === closeBtn || e.touches.length !== 1) return;
+      if (e.target.closest('button') || e.touches.length !== 1) return;
       const t = e.touches[0];
       const r = panel.getBoundingClientRect();
       drag = { dx: t.clientX - r.left, dy: t.clientY - r.top };
@@ -554,10 +751,10 @@
       if (!drag || e.touches.length !== 1) return;
       const t = e.touches[0];
       const r = panel.getBoundingClientRect();
-      const w = r.width || 224;
-      const maxH = Math.min(r.height || 180, innerHeight - 60);
-      const left = Math.max(6, Math.min(innerWidth - w - 6, t.clientX - drag.dx));
-      const top = Math.max(6, Math.min(Math.max(6, innerHeight - maxH - 52), t.clientY - drag.dy));
+      const w = r.width || 248;
+      const h = Math.min(r.height || 180, innerHeight - 42);
+      const left = Math.max(6, Math.min(Math.max(6, innerWidth - w - 6), t.clientX - drag.dx));
+      const top = Math.max(36, Math.min(Math.max(36, innerHeight - h - 6), t.clientY - drag.dy));
       panel.style.setProperty('right', 'auto', 'important');
       panel.style.setProperty('bottom', 'auto', 'important');
       panel.style.setProperty('left', Math.round(left) + 'px', 'important');
@@ -574,23 +771,57 @@
       } catch {}
     }, { passive: true });
 
-    // Insert Android Angle + Power Hero Card inside #rea-battle-box
+    // 2. Reorganize #rea-battle-box into a compact 2-column landscape grid so EVERY option fits without scrolling
     const battleBox = document.getElementById('rea-battle-box');
-    const autoStatus = document.getElementById('rea-aduka-auto-status');
-    if (battleBox && autoStatus && !document.getElementById('rea-mobile-hero')) {
+    const extraBox = document.getElementById('rea-extra-controls');
+    if (battleBox && !document.getElementById('rea-battle-grid')) {
+      const targetSelect = battleBox.querySelector('select[aria-label="Objetivo Autoaim"]') || battleBox.querySelector('select');
+      const targetModeSelect = document.getElementById('rea-target-mode');
+      const autoStatus = document.getElementById('rea-aduka-auto-status');
+      const ssBox = document.getElementById('rea-turtle-ss-timing');
+      const arcMode = document.getElementById('rea-arc-mode');
+      const bungeRow = document.getElementById('rea-bunge-depth')?.closest('label');
+      const boomerRow = document.getElementById('rea-boomer-method')?.closest('label');
+      const turtleRow = document.getElementById('rea-turtle-ss-mode')?.closest('label');
+      const mirrorRow = document.getElementById('rea-prefer-mirror')?.closest('label');
+      const learnBox = document.getElementById('rea-boomer-learn-controls');
+      const angleRow = document.getElementById('rea-angle-input')?.parentElement;
+      const clearanceRow = document.getElementById('rea-terrain-clearance')?.closest('label');
+      const longRow = document.getElementById('rea-long-arc')?.closest('label');
+      const applyBtn = document.getElementById('rea-aduka-apply');
+      const fireBtn = document.getElementById('rea-aduka-fire');
+      const autoAdjRow = document.getElementById('rea-aduka-auto-adjust')?.closest('label');
+
+      // Identify detail div (the plain whiteSpace:pre-line div before hint)
+      const remainingDivs = Array.from(battleBox.children).filter(
+        (el) =>
+          el.tagName === 'DIV' &&
+          !el.id &&
+          el !== origWindRow &&
+          el !== angleRow &&
+          !(el.textContent || '').includes('Cian:')
+      );
+      const detailEl = remainingDivs[0] || null;
+      if (detailEl) detailEl.id = 'rea-detail-compact';
+
+      // Build compact Hero KPI card
       const hero = document.createElement('div');
       hero.id = 'rea-mobile-hero';
       hero.innerHTML = `
         <div id="rea-mobile-hero-grid">
           <div class="rea-kpi">
-            <div class="rea-kpi-label">Ángulo</div>
+            <div>
+              <div class="rea-kpi-label">Ángulo</div>
+              <div class="rea-kpi-sub" id="rea-kpi-dir">Esperando</div>
+            </div>
             <div class="rea-kpi-val" id="rea-kpi-angle">--°</div>
-            <div class="rea-kpi-sub" id="rea-kpi-dir">Esperando</div>
           </div>
           <div class="rea-kpi">
-            <div class="rea-kpi-label">Potencia</div>
+            <div>
+              <div class="rea-kpi-label">Potencia</div>
+              <div class="rea-kpi-sub" id="rea-kpi-bars">0.00b</div>
+            </div>
             <div class="rea-kpi-val power" id="rea-kpi-power">--</div>
-            <div class="rea-kpi-sub" id="rea-kpi-bars">0.00 barras</div>
           </div>
         </div>
         <div class="rea-gauge-wrap">
@@ -599,45 +830,90 @@
         </div>
         <div class="rea-gauge-labels"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span></div>
       `;
-      battleBox.insertBefore(hero, autoStatus);
-    }
 
-    // Group secondary desktop settings into a clean collapsible "Más opciones" drawer
-    const clearance = document.getElementById('rea-terrain-clearance')?.closest('label');
-    const longArc = document.getElementById('rea-long-arc')?.closest('label');
-    const autoAdj = document.getElementById('rea-aduka-auto-adjust')?.closest('label');
-    const extraBox = document.getElementById('rea-extra-controls');
-    const applyBtn = document.getElementById('rea-aduka-apply');
-    const fireBtn = document.getElementById('rea-aduka-fire');
+      // Left column: Target + Mode, KPI Gauge, Status, Apply+Fire buttons, Detail
+      const colLeft = document.createElement('div');
+      colLeft.id = 'rea-col-left';
 
-    if (applyBtn) applyBtn.textContent = 'APLICAR ÁNGULO Y FUERZA';
-    if (fireBtn) fireBtn.style.display = 'none'; // Bottom dock has dedicated DISPARAR button
+      const targetRow = document.createElement('div');
+      targetRow.id = 'rea-target-row';
+      if (targetSelect) {
+        targetSelect.id = 'rea-target-select';
+        targetRow.append(targetSelect);
+      }
+      if (targetModeSelect) targetRow.append(targetModeSelect);
+      colLeft.append(targetRow, hero);
+      if (autoStatus) colLeft.append(autoStatus);
 
-    if (battleBox && !document.getElementById('rea-advanced-toggle')) {
-      const advToggle = document.createElement('button');
-      advToggle.id = 'rea-advanced-toggle';
-      advToggle.type = 'button';
-      advToggle.innerHTML = '<span>⚙ Más opciones</span><span id="rea-adv-arrow">▸</span>';
+      const actionRow = document.createElement('div');
+      actionRow.id = 'rea-action-row';
+      if (applyBtn) {
+        applyBtn.textContent = 'APLICAR';
+        actionRow.append(applyBtn);
+      }
+      if (fireBtn) {
+        fireBtn.textContent = 'DISPARAR';
+        actionRow.append(fireBtn);
+      }
+      colLeft.append(actionRow);
+      if (detailEl) colLeft.append(detailEl);
 
-      const advBody = document.createElement('div');
-      advBody.id = 'rea-advanced-body';
-      advBody.className = 'collapsed';
+      // Right column: Arc Mode, Angle +/- + Clearance inline, ALL battle checkboxes (Auto-adjust, Long Arc, ESP, Auto-Fire)
+      const colRight = document.createElement('div');
+      colRight.id = 'rea-col-right';
 
-      for (const node of [clearance, longArc, autoAdj]) {
-        if (node) advBody.append(node);
+      if (arcMode) colRight.append(arcMode);
+      for (const cond of [bungeRow, boomerRow, turtleRow, mirrorRow, ssBox]) {
+        if (cond) colRight.append(cond);
       }
 
-      advToggle.addEventListener('click', (e) => {
-        e.stopPropagation();
-        advancedCollapsed = !advancedCollapsed;
-        advBody.classList.toggle('collapsed', advancedCollapsed);
-        const arrow = document.getElementById('rea-adv-arrow');
-        if (arrow) arrow.textContent = advancedCollapsed ? '▸' : '▾';
-        if (extraBox) extraBox.style.display = advancedCollapsed ? 'none' : 'block';
-      });
+      const tuneRow = document.createElement('div');
+      tuneRow.id = 'rea-tune-row';
+      if (angleRow) {
+        // Shorten "Ángulo ° " text node inside angleRow so it fits next to Margen
+        for (const node of Array.from(angleRow.childNodes)) {
+          if (node.nodeType === Node.TEXT_NODE && node.textContent.includes('Ángulo')) {
+            node.textContent = 'Áng:';
+          }
+        }
+        tuneRow.append(angleRow);
+      }
+      if (clearanceRow) {
+        for (const node of Array.from(clearanceRow.childNodes)) {
+          if (node.nodeType === Node.TEXT_NODE && node.textContent.includes('Margen')) {
+            node.textContent = 'Marg:';
+          }
+        }
+        tuneRow.append(clearanceRow);
+      }
+      if (tuneRow.children.length) colRight.append(tuneRow);
 
-      battleBox.append(advToggle, advBody);
-      if (extraBox) extraBox.style.display = 'none';
+      const optionsBox = document.createElement('div');
+      optionsBox.id = 'rea-options-box';
+      if (autoAdjRow) optionsBox.append(autoAdjRow);
+      if (longRow) optionsBox.append(longRow);
+
+      // Pull battle-only options (ESP + Auto-disparo) out of #rea-extra-controls so they are ALWAYS visible in battle
+      if (extraBox) {
+        const extraChildren = Array.from(extraBox.children);
+        const espLabel = extraChildren.find((el) => el.tagName === 'LABEL' && (el.textContent || '').includes('HP / SD'));
+        const autoFireRow = extraChildren.find((el) => el.tagName === 'DIV' && (el.textContent || '').includes('Auto-disparo'));
+        if (espLabel) optionsBox.append(espLabel);
+        if (autoFireRow) optionsBox.append(autoFireRow);
+      }
+      colRight.append(optionsBox);
+      if (learnBox) colRight.append(learnBox);
+
+      const grid = document.createElement('div');
+      grid.id = 'rea-battle-grid';
+      grid.append(colLeft, colRight);
+      battleBox.prepend(grid);
+    }
+
+    // Tag brand footer cleanly
+    const brandLink = panel.querySelector('a[href*="peruvianhosting.net"]');
+    if (brandLink && brandLink.parentElement) {
+      brandLink.parentElement.id = 'rea-brand-footer';
     }
   }
 
@@ -667,7 +943,7 @@
       document.documentElement.append(hud);
     }
 
-    // Bottom-left Mobile Action Dock
+    // Top-left Quick Action Bar
     let bar = document.getElementById('rea-mobile-bar');
     if (!bar) {
       bar = document.createElement('div');
@@ -694,13 +970,13 @@
         e.stopPropagation();
         const d = globalThis.__reaDragonRenderer, p = d?.myPlayer;
         const enemies = (d?.smoke_players ?? []).filter(
-          (t) => t && t !== p && (t.n === undefined || p?.n === undefined || t.n !== p.n) && t.is_alive && !t.is_teammate
+          (t) => t && t !== p && typeof t.n === 'number' && t.n !== p?.n && t.is_alive && !t.is_teammate
         );
         if (!enemies.length) return;
         const idx = enemies.findIndex((t) => t.n === aim.targetNumber);
         const next = enemies[(idx + 1) % enemies.length];
         aim.targetNumber = next.n;
-        const sel = panel.querySelector('select');
+        const sel = document.getElementById('rea-target-select') || panel.querySelector('select');
         if (sel) sel.value = String(next.n);
         aim.autoSignature = '';
         aim.lastCompute = 0;
@@ -757,9 +1033,32 @@
     const gameUiVisible = !!(gameUi && gameUi.getClientRects().length > 0 && getComputedStyle(gameUi).display !== 'none');
     const inBattle = !!(p && p.is_alive && (globalThis.__reaDragonNetwork?.game || (g && !g.isGameOver && !g.destructed) || gameUiVisible));
 
+    const wasInBattle = panel.classList.contains('rea-in-battle');
+    panel.classList.toggle('rea-in-battle', inBattle);
+    if (wasInBattle !== inBattle && panel.style.left) {
+      const r = panel.getBoundingClientRect();
+      const curLeft = parseFloat(panel.style.left);
+      const curTop = parseFloat(panel.style.top);
+      if (Number.isFinite(curLeft)) {
+        const clampedLeft = Math.max(6, Math.min(Math.max(6, innerWidth - (r.width || 248) - 6), curLeft));
+        panel.style.setProperty('left', Math.round(clampedLeft) + 'px', 'important');
+      }
+      if (Number.isFinite(curTop)) {
+        const clampedTop = Math.max(36, Math.min(Math.max(36, innerHeight - Math.min(r.height || 180, innerHeight - 42) - 6), curTop));
+        panel.style.setProperty('top', Math.round(clampedTop) + 'px', 'important');
+      }
+    }
+
+    // Keep #rea-extra-controls (which now only holds Room Auto-Ready / Auto-Start) visible ONLY in room
     const extraBox = document.getElementById('rea-extra-controls');
     if (extraBox) {
-      extraBox.style.display = (!inBattle || !advancedCollapsed) ? 'block' : 'none';
+      extraBox.style.display = inBattle ? 'none' : 'block';
+    }
+
+    // Keep header wind text compact (single line without "Dirección del viento")
+    const windReadout = document.getElementById('rea-wind-readout');
+    if (windReadout && windReadout.textContent && windReadout.textContent.includes('\n')) {
+      windReadout.textContent = windReadout.textContent.split('\n')[0];
     }
 
     const targetBtn = document.getElementById('rea-mbtn-target');
@@ -782,7 +1081,7 @@
 
     if (inBattle) {
       const enemies = (d?.smoke_players ?? []).filter(
-        (t) => t && t !== p && (t.n === undefined || p.n === undefined || t.n !== p.n) && t.is_alive && !t.is_teammate
+        (t) => t && t !== p && typeof t.n === 'number' && t.n !== p.n && t.is_alive && !t.is_teammate
       );
       const tgtIdx = enemies.findIndex((t) => t.n === aim.targetNumber);
       const tgt = tgtIdx >= 0 ? enemies[tgtIdx] : enemies[0];
@@ -815,7 +1114,7 @@
         fireBtn.classList.toggle('waiting', !canFire);
       }
 
-      // Keep panel Hero KPI + 4-bar visual power gauge synced
+      // Sync compact Angle + Power KPI + 4-bar visual gauge
       const kpiAngle = document.getElementById('rea-kpi-angle');
       const kpiDir = document.getElementById('rea-kpi-dir');
       const kpiPower = document.getElementById('rea-kpi-power');
@@ -825,28 +1124,32 @@
         if (ready && powerVal !== null && angleVal !== null) {
           const pct = Math.max(0, Math.min(100, (powerVal / 400) * 100));
           kpiAngle.textContent = `${angleVal.toFixed(1)}°`;
-          kpiDir.textContent = res?.look === 0 ? '← Izquierda' : res?.look === 1 ? 'Derecha →' : (isEstimate ? 'Estimado' : 'Exacto');
+          kpiDir.textContent = res?.look === 0 ? '← Izq' : res?.look === 1 ? 'Der →' : (isEstimate ? 'Est.' : 'Exacto');
           kpiPower.textContent = `${Math.round(powerVal)}`;
-          kpiBars.textContent = `${(powerVal / 100).toFixed(2)} barras`;
+          kpiBars.textContent = `${(powerVal / 100).toFixed(2)}b`;
           kpiGauge.style.width = `${pct.toFixed(1)}%`;
           kpiGauge.classList.toggle('estimate', isEstimate);
         } else {
           kpiAngle.textContent = '--°';
-          kpiDir.textContent = tgt ? 'Calculando…' : 'Sin objetivo';
+          kpiDir.textContent = tgt ? 'Calc…' : 'Sin obj.';
           kpiPower.textContent = '--';
-          kpiBars.textContent = '0.00 barras';
+          kpiBars.textContent = '0.00b';
           kpiGauge.style.width = '0%';
           kpiGauge.classList.remove('estimate');
         }
       }
 
-      // Clean desktop button text if updated by enable-aim-overlay.js
+      // Keep in-panel Apply & Fire labels clean and short
       const applyBtn = document.getElementById('rea-aduka-apply');
       if (applyBtn) {
-        applyBtn.textContent = res?.ready ? 'APLICAR ÁNGULO Y FUERZA' : 'ESPERANDO CÁLCULO';
+        applyBtn.textContent = res?.ready ? 'APLICAR' : 'SIN CÁLCULO';
+      }
+      const panelFireBtn = document.getElementById('rea-aduka-fire');
+      if (panelFireBtn) {
+        panelFireBtn.textContent = res?.ready ? 'DISPARAR' : 'ESPERANDO';
       }
 
-      // Top-right tactical Mini-HUD
+      // Top-right Mini-HUD (hidden whenever the full panel is open so they never collide)
       const hudRow = document.getElementById('rea-mobile-hud-row');
       const hudFill = document.getElementById('rea-mobile-hud-gauge-fill');
       const windStr = `V:${d.wind_power ?? 0}`;
@@ -878,7 +1181,7 @@
           hudFill.style.width = '0%';
         }
       }
-      hud.style.display = 'flex';
+      hud.style.display = aim.guiHidden ? 'flex' : 'none';
     } else {
       if (targetBtn) targetBtn.style.display = 'none';
       if (modeBtn) modeBtn.style.display = 'none';
