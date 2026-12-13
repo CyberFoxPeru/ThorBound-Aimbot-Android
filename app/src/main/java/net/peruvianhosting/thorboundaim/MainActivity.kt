@@ -91,17 +91,57 @@ class MainActivity : AppCompatActivity() {
   let rawRenderer = null;
   let adaptedRenderer = null;
 
+  function isRealGame(obj) {
+    return !!(obj && typeof obj === 'object' && !Array.isArray(obj) && (
+      Object.prototype.hasOwnProperty.call(obj, 'my_player_index') ||
+      Object.prototype.hasOwnProperty.call(obj, 'my_player_number') ||
+      Object.prototype.hasOwnProperty.call(obj, 'turn_number') ||
+      typeof obj.Shoot === 'function' ||
+      typeof obj.UIDragEnd === 'function'
+    ));
+  }
+
+  function setGame(obj) {
+    if (!isRealGame(obj)) return;
+    if (window.__reaDragonGame !== obj) {
+      window.__reaDragonGame = obj;
+      const aim = window.__reaDragonAim;
+      if (aim) {
+        aim.autoSignature = '';
+        aim.lastSearch = -Infinity;
+        aim.lastCompute = 0;
+      }
+    }
+  }
+
+  function validPlayerCount(arr) {
+    if (!Array.isArray(arr)) return 0;
+    let c = 0;
+    for (let i = 0; i < arr.length; i++) {
+      const o = arr[i];
+      if (o && typeof o.x === 'number' && typeof o.y === 'number') c++;
+    }
+    return c;
+  }
+
   function pickPlayers(t, g) {
-    const candidates = [t?.smoke_players, g?.players, t?.pp].filter(
+    const worldArr = (t?.world?.players && typeof t.world.players === 'object')
+      ? Object.values(t.world.players)
+      : null;
+    const candidates = [g?.players, t?.smoke_players, worldArr].filter(
       (a) => Array.isArray(a) && a.length > 0
     );
     if (!candidates.length) return [];
-    candidates.sort((a, b) => {
-      const ca = a.filter((o) => o && typeof o.x === 'number' && typeof o.y === 'number').length;
-      const cb = b.filter((o) => o && typeof o.x === 'number' && typeof o.y === 'number').length;
-      return cb - ca;
-    });
-    return candidates[0];
+    let best = candidates[0];
+    let bestScore = validPlayerCount(best);
+    for (let i = 1; i < candidates.length; i++) {
+      const score = validPlayerCount(candidates[i]);
+      if (score > bestScore) {
+        best = candidates[i];
+        bestScore = score;
+      }
+    }
+    return best;
   }
 
   function makeAdaptedRenderer(raw) {
@@ -121,7 +161,13 @@ class MainActivity : AppCompatActivity() {
             ?? (Array.isArray(g?.next_wind) ? g.next_wind[1] : undefined)
             ?? t.wind?.angle ?? t.wind?.wind_angle ?? 0;
         }
-        if (prop === 'myPlayer') return t.myPlayer ?? g?.players?.[g?.my_player_index];
+        if (prop === 'myPlayer') {
+          return t.myPlayer
+            ?? (g && g.my_player_index >= 0 ? g.players?.[g.my_player_index] : null)
+            ?? (Array.isArray(g?.players)
+              ? g.players.find((pl) => pl && (pl.is_me || pl.n === g.my_player_number))
+              : undefined);
+        }
         if (prop === 'weathers') return t.weathers ?? g?.weathers ?? [];
         const v = Reflect.get(t, prop, t);
         return typeof v === 'function' ? v.bind(t) : v;
@@ -196,15 +242,31 @@ class MainActivity : AppCompatActivity() {
       setRawRenderer(obj);
     }
   });
+  trapProp('myPlayer', (obj, val) => {
+    if (val && isRealRenderer(obj)) {
+      setRawRenderer(obj);
+    }
+  });
 
   trapProp('my_player_index', (obj) => {
     if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
-      window.__reaDragonGame = obj;
+      setGame(obj);
+    }
+  });
+  trapProp('my_player_number', (obj) => {
+    if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
+      setGame(obj);
+    }
+  });
+  trapProp('turn_number', (obj) => {
+    if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
+      setGame(obj);
     }
   });
   trapProp('dragon2d', (obj, val) => {
-    if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
-      window.__reaDragonGame = obj;
+    // Only capture real DragonBound game instances — never Player2, Shot, or SmokeLayer!
+    if (isRealGame(obj)) {
+      setGame(obj);
     }
     if (isRealRenderer(val)) {
       setRawRenderer(val);
