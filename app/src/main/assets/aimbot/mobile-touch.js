@@ -9,32 +9,33 @@
       display: none !important;
     }
 
-    /* Top-left quick action bar (always at top, clear of bottom power bar & weapon slots) */
+    /* Left-side vertical quick action rail (clear of top wind, bottom weapons/power bar & panel) */
     #rea-mobile-bar {
       position: fixed;
-      top: 4px;
+      top: 8px;
       left: 6px;
       bottom: auto;
       z-index: 2147483647;
       display: flex;
-      align-items: center;
-      gap: 4px;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 5px;
+      width: 68px;
       pointer-events: auto;
       user-select: none;
-      max-width: calc(100vw - 12px);
-      flex-wrap: nowrap;
     }
 
     .rea-mbtn {
-      min-height: 28px;
-      padding: 0 9px;
-      border-radius: 14px;
+      width: 100%;
+      min-height: 29px;
+      padding: 0 6px;
+      border-radius: 10px;
       border: 1px solid rgba(92, 146, 174, 0.65);
       background: rgba(9, 21, 31, 0.93);
       backdrop-filter: blur(6px);
       -webkit-backdrop-filter: blur(6px);
       color: #ebf8ff;
-      font: 800 10.5px/1 system-ui, -apple-system, Roboto, Arial, sans-serif;
+      font: 800 10px/1 system-ui, -apple-system, Roboto, Arial, sans-serif;
       letter-spacing: 0.25px;
       box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
       display: inline-flex;
@@ -62,7 +63,7 @@
       background: linear-gradient(135deg, #1b8c52, #25a864);
       border-color: #6affac;
       color: #ffffff;
-      padding: 0 11px;
+      padding: 0 6px;
     }
 
     .rea-mbtn-fire.waiting {
@@ -128,15 +129,15 @@
       transition: width 0.12s ease;
     }
 
-    /* Compact Landscape Panel anchored below top bar — all options visible at once */
+    /* Compact Landscape Panel anchored beside the left rail — all options visible at once */
     #rea-dragon-aim-panel {
-      left: 6px !important;
+      left: 80px !important;
       right: auto !important;
-      top: 36px !important;
+      top: 8px !important;
       bottom: auto !important;
       width: 248px !important;
-      max-width: calc(100vw - 12px) !important;
-      max-height: calc(100vh - 42px) !important;
+      max-width: calc(100vw - 88px) !important;
+      max-height: calc(100vh - 16px) !important;
       padding: 6px 8px 7px !important;
       border-radius: 12px !important;
       border: 1px solid rgba(90, 152, 184, 0.5) !important;
@@ -155,7 +156,7 @@
     }
 
     #rea-dragon-aim-panel.rea-in-battle {
-      width: min(500px, calc(100vw - 12px)) !important;
+      width: min(500px, calc(100vw - 88px)) !important;
     }
 
     #rea-dragon-aim-panel * {
@@ -577,16 +578,17 @@
     /* Tablet scaling: slightly roomier while preserving zero-scroll 2-column layout */
     @media (min-width: 901px) and (min-height: 521px) {
       #rea-mobile-bar {
-        top: 8px;
+        top: 10px;
         left: 10px;
+        width: 80px;
         gap: 6px;
       }
 
       .rea-mbtn {
         min-height: 34px;
-        padding: 0 13px;
-        border-radius: 17px;
-        font-size: 12px;
+        padding: 0 8px;
+        border-radius: 12px;
+        font-size: 11.5px;
       }
 
       #rea-mobile-hud {
@@ -597,14 +599,16 @@
       }
 
       #rea-dragon-aim-panel {
-        top: 48px !important;
-        left: 10px !important;
+        top: 10px !important;
+        left: 98px !important;
+        max-width: calc(100vw - 108px) !important;
+        max-height: calc(100vh - 20px) !important;
         padding: 8px 10px 9px !important;
         font-size: 11.5px !important;
       }
 
       #rea-dragon-aim-panel.rea-in-battle {
-        width: min(560px, calc(100vw - 20px)) !important;
+        width: min(560px, calc(100vw - 108px)) !important;
       }
 
       #rea-dragon-aim-panel select,
@@ -752,9 +756,10 @@
       const t = e.touches[0];
       const r = panel.getBoundingClientRect();
       const w = r.width || 248;
-      const h = Math.min(r.height || 180, innerHeight - 42);
-      const left = Math.max(6, Math.min(Math.max(6, innerWidth - w - 6), t.clientX - drag.dx));
-      const top = Math.max(36, Math.min(Math.max(36, innerHeight - h - 6), t.clientY - drag.dy));
+      const h = Math.min(r.height || 180, innerHeight - 16);
+      const minLeft = 78;
+      const left = Math.max(minLeft, Math.min(Math.max(minLeft, innerWidth - w - 6), t.clientX - drag.dx));
+      const top = Math.max(6, Math.min(Math.max(6, innerHeight - h - 6), t.clientY - drag.dy));
       panel.style.setProperty('right', 'auto', 'important');
       panel.style.setProperty('bottom', 'auto', 'important');
       panel.style.setProperty('left', Math.round(left) + 'px', 'important');
@@ -1040,11 +1045,12 @@
       const curLeft = parseFloat(panel.style.left);
       const curTop = parseFloat(panel.style.top);
       if (Number.isFinite(curLeft)) {
-        const clampedLeft = Math.max(6, Math.min(Math.max(6, innerWidth - (r.width || 248) - 6), curLeft));
+        const minLeft = 78;
+        const clampedLeft = Math.max(minLeft, Math.min(Math.max(minLeft, innerWidth - (r.width || 248) - 6), curLeft));
         panel.style.setProperty('left', Math.round(clampedLeft) + 'px', 'important');
       }
       if (Number.isFinite(curTop)) {
-        const clampedTop = Math.max(36, Math.min(Math.max(36, innerHeight - Math.min(r.height || 180, innerHeight - 42) - 6), curTop));
+        const clampedTop = Math.max(6, Math.min(Math.max(6, innerHeight - Math.min(r.height || 180, innerHeight - 16) - 6), curTop));
         panel.style.setProperty('top', Math.round(clampedTop) + 'px', 'important');
       }
     }
