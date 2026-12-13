@@ -406,8 +406,8 @@
   title.textContent=p.mobile===13||p.mobile_data?.name==='Mage'?'AUTO AIM MAGE':p.mobile===21||p.mobile_data?.name==='Frog'?'AUTO AIM FROG':p.mobile===17||p.mobile_data?.name==='Grub'?'AUTO AIM GRUB':p.mobile===19||['Raon','Raon Launcher'].includes(p.mobile_data?.name)?'AUTO AIM RAON':p.mobile===11||p.mobile_data?.name==='Nak'?'AUTO AIM NAK':p.mobile===14||p.mobile_data?.name==='Turtle'?'AUTO AIM TURTLE':p.mobile_data?.name==='Ice'?'AUTO AIM ICE':p.mobile===15?'AUTO AIM BOOMER':('AUTO AIM '+(p.mobile_data?.name?String(p.mobile_data.name).toUpperCase():'MÓVIL '+p.mobile));
   const training=globalThis.__reaBoomerLearnSession?.status();if(training?.running){title.textContent='AUTO LEARN · BOOMER';autoStatus.textContent=learnStatus.textContent;autoStatus.style.background='#65451c';detail.textContent='Đang thu đường đạn theo nhiều góc/lực để phân tích gió.';applyButton.disabled=fireButton.disabled=true;aim.autoResult=null;aim.last={state:'auto-learn',origin:launch(p),model:null,target:null,path:null,preview:null,solution:null,wind:{power:d.wind_power,angle:d.wind_angle}};return;}
   const moving=trackMotion(p,now);
-  const targets=(d.smoke_players??[]).filter(t=>t&&t!==p&&(t.n===undefined||p.n===undefined||t.n!==p.n)&&(t.is_alive||(t.is_alive===undefined&&(t.hp??1)>0))&&!t.is_teammate);
-  const signature=targets.map(t=>`${t.n}:${t.name}`).join('|');if(signature!==aim.lastSignature){select.replaceChildren();for(const target of targets){const option=document.createElement('option');option.value=String(target.n);option.textContent=target.name||`Jugador ${target.n+1}`;select.append(option);}aim.lastSignature=signature;if(!targets.some(t=>t.n===aim.targetNumber))aim.targetNumber=targets.toSorted((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0]?.n??null;select.value=String(aim.targetNumber);}
+  const targets=(d.smoke_players??[]).filter(t=>t&&t!==p&&typeof t.n==='number'&&t.n!==p.n&&(t.is_alive||(t.is_alive===undefined&&(t.hp??1)>0))&&!t.is_teammate);
+  const signature=targets.map(t=>`${t.n}:${t.name}`).join('|');if(signature!==aim.lastSignature){select.replaceChildren();for(const target of targets){const option=document.createElement('option');option.value=String(target.n);option.textContent=target.name||`Jugador ${target.n+1}`;select.append(option);}aim.lastSignature=signature;if(!targets.some(t=>t.n===aim.targetNumber))aim.targetNumber=targets.toSorted((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0]?.n??null;if(aim.targetNumber!==null)select.value=String(aim.targetNumber);}else if(targets.length&&!targets.some(t=>t.n===aim.targetNumber)){aim.targetNumber=targets.toSorted((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0]?.n??null;if(aim.targetNumber!==null)select.value=String(aim.targetNumber);}
   if(targets.length){
    const tm=aim.settings.targetMode??'manual';
    if(tm==='lowhp'){const best=targets.toSorted((a,b)=>((a.hp??9999)+(a.shield??0))-((b.hp??9999)+(b.shield??0)))[0];if(best&&best.n!==aim.targetNumber){aim.targetNumber=best.n;select.value=String(best.n);}}
@@ -553,7 +553,7 @@
    else dot(last.target.x,last.target.y-15,'#ffbc75',16);
   }
   if(aim.settings.showEsp!==false&&d.myPlayer){
-   const me=d.myPlayer,enemies=(d.smoke_players??[]).filter(t=>t!==me&&t.n!==me.n&&t.is_alive&&!t.is_teammate);
+   const me=d.myPlayer,enemies=(d.smoke_players??[]).filter(t=>t&&t!==me&&typeof t.n==='number'&&t.n!==me.n&&t.is_alive&&!t.is_teammate);
    ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';
    for(const en of enemies){
     const sc=toScreen(en.x,en.y-46);
@@ -745,7 +745,7 @@ function frame(now){if(!aim.enabled)return;try{const _inBattle=!!(globalThis.__r
   if(event.code==='F4'){
    event.preventDefault();event.stopImmediatePropagation();
    const d=globalThis.__reaDragonRenderer,p=d?.myPlayer;
-   const enemies=(d?.smoke_players??[]).filter(t=>t!==p&&t.n!==p.n&&t.is_alive&&!t.is_teammate);
+   const enemies=(d?.smoke_players??[]).filter(t=>t&&t!==p&&typeof t.n==='number'&&t.n!==p.n&&t.is_alive&&!t.is_teammate);
    if(enemies.length){
     const idx=enemies.findIndex(t=>t.n===aim.targetNumber);
     const next=enemies[(idx+1)%enemies.length];
