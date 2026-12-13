@@ -32,6 +32,91 @@ class MainActivity : AppCompatActivity() {
         "enable-aim-overlay.js", "mobile-touch.js"
     )
 
+    private val earlyHookScript = """
+<script>
+(() => {
+  if (window.__reaEarlyHookInstalled) return;
+  window.__reaEarlyHookInstalled = true;
+
+  function trapProp(prop, onSet) {
+    try {
+      Object.defineProperty(Object.prototype, prop, {
+        configurable: true,
+        enumerable: false,
+        get() { return undefined; },
+        set(val) {
+          Object.defineProperty(this, prop, {
+            value: val,
+            writable: true,
+            enumerable: true,
+            configurable: true
+          });
+          try { onSet(this, val); } catch (_) {}
+        }
+      });
+    } catch (_) {}
+  }
+
+  // Capture Network instance
+  trapProp('room_players', (obj) => {
+    if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
+      window.__reaDragonNetwork = obj;
+    }
+  });
+  trapProp('myPlayerInfo', (obj) => {
+    if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
+      window.__reaDragonNetwork = obj;
+    }
+  });
+
+  // Capture Renderer (dragon2d) instance
+  trapProp('smoke_players', (obj) => {
+    if (obj && typeof obj === 'object') {
+      window.__reaDragonRenderer = obj;
+    }
+  });
+  trapProp('camera_container', (obj) => {
+    if (obj && typeof obj === 'object' && !window.__reaDragonRenderer) {
+      window.__reaDragonRenderer = obj;
+    }
+  });
+
+  // Capture Game instance
+  trapProp('dragon2d', (obj, val) => {
+    if (obj && typeof obj === 'object') {
+      window.__reaDragonGame = obj;
+    }
+    if (val && typeof val === 'object' && val.smoke_players) {
+      window.__reaDragonRenderer = val;
+    }
+  });
+  trapProp('my_player_index', (obj) => {
+    if (obj && typeof obj === 'object') {
+      window.__reaDragonGame = obj;
+    }
+  });
+
+  // Capture selectable mobiles list if exposed on any object
+  trapProp('SELECTABLE_MOBILES', (obj, val) => {
+    if (Array.isArray(val)) {
+      window.__reaDragonMobiles = Object.assign(window.__reaDragonMobiles || {}, { SELECTABLE_MOBILES: val });
+    }
+  });
+
+  // Always keep runtime link facade synced with current network.game
+  Object.defineProperty(window, '__reaDragonRuntimeLink', {
+    configurable: true,
+    get() {
+      return {
+        get facade() { return window.__reaDragonNetwork?.game ?? null; },
+        boundAt: Date.now()
+      };
+    }
+  });
+})();
+</script>
+""".trimIndent()
+
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -71,52 +156,34 @@ class MainActivity : AppCompatActivity() {
                 request: WebResourceRequest?
             ): WebResourceResponse? {
                 val urlStr = request?.url?.toString() ?: return null
-                if (urlStr.contains("thorbound.net") && urlStr.contains(".js") && !urlStr.contains("jquery")) {
+                val isMainDoc = request.isForMainFrame && urlStr.contains("thorbound.net")
+                if (isMainDoc) {
                     try {
                         val conn = URL(urlStr).openConnection() as HttpURLConnection
                         conn.requestMethod = "GET"
                         conn.connectTimeout = 8000
                         conn.readTimeout = 8000
+                        conn.instanceFollowRedirects = true
                         conn.setRequestProperty("User-Agent", settings.userAgentString)
+                        val cookies = CookieManager.getInstance().getCookie(urlStr)
+                        if (!cookies.isNullOrEmpty()) {
+                            conn.setRequestProperty("Cookie", cookies)
+                        }
                         if (conn.responseCode == 200) {
-                            var js = conn.inputStream.bufferedReader(StandardCharsets.UTF_8).use { it.readText() }
-                            var modified = false
-
-                            if (js.contains("this.SendPlayerShoot=")) {
-                                js = js.replace(
-                                    "this.SendPlayerShoot=",
-                                    "window.__reaDragonNetwork=this;this.SendPlayerShoot="
-                                )
-                                modified = true
-                            }
-                            if (js.contains("this.smoke_players=")) {
-                                js = js.replace(
-                                    "this.smoke_players=",
-                                    "window.__reaDragonRenderer=this;this.smoke_players="
-                                )
-                                modified = true
-                            }
-                            if (js.contains("this.ground=") && js.contains("this.players=")) {
-                                js = js.replace(
-                                    "this.players=",
-                                    "window.__reaDragonGame=this;this.players="
-                                )
-                                modified = true
-                            }
-                            if (js.contains("SELECTABLE_MOBILES=")) {
-                                js = js.replace(
-                                    "SELECTABLE_MOBILES=",
-                                    "SELECTABLE_MOBILES=window.__reaDragonMobilesSel="
-                                )
-                                modified = true
-                            }
-
-                            if (modified) {
-                                val bytes = js.toByteArray(StandardCharsets.UTF_8)
+                            val ct = conn.contentType ?: "text/html"
+                            if (ct.contains("text/html")) {
+                                var html = conn.inputStream.bufferedReader(StandardCharsets.UTF_8).use { it.readText() }
+                                html = when {
+                                    html.contains("<head>", ignoreCase = true) ->
+                                        html.replaceFirst(Regex("(?i)<head>"), "<head>$earlyHookScript")
+                                    html.contains("<html", ignoreCase = true) ->
+                                        earlyHookScript + html
+                                    else -> earlyHookScript + html
+                                }
                                 return WebResourceResponse(
-                                    "application/javascript",
+                                    "text/html",
                                     "UTF-8",
-                                    ByteArrayInputStream(bytes)
+                                    ByteArrayInputStream(html.toByteArray(StandardCharsets.UTF_8))
                                 )
                             }
                         }
@@ -139,18 +206,6 @@ class MainActivity : AppCompatActivity() {
 
     private fun injectAimbotModules() {
         webView.postDelayed({
-            val initScript = """
-                (() => {
-                  if (!window.__reaDragonRuntimeLink) {
-                    window.__reaDragonRuntimeLink = { facade: null, boundAt: Date.now() };
-                  }
-                  if (!window.__reaDragonMobiles && window.__reaDragonMobilesSel) {
-                    window.__reaDragonMobiles = { SELECTABLE_MOBILES: window.__reaDragonMobilesSel };
-                  }
-                })();
-            """.trimIndent()
-            webView.evaluateJavascript(initScript, null)
-
             for (module in aimbotModules) {
                 try {
                     val code = assets.open("aimbot/$module").bufferedReader(StandardCharsets.UTF_8).use { it.readText() }
@@ -158,7 +213,7 @@ class MainActivity : AppCompatActivity() {
                 } catch (_: Exception) {
                 }
             }
-        }, 2500)
+        }, 2000)
     }
 
     private fun hideSystemUI() {
